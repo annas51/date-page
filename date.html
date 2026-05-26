@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Date?</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #ffc1dc, #ff8fc7);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .page {
+      display: none;
+      text-align: center;
+      padding: 30px;
+      max-width: 760px;
+      width: 100%;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    h1 {
+      color: white;
+      font-size: 42px;
+      text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.25);
+      margin-bottom: 35px;
+      line-height: 1.25;
+    }
+
+    .buttons {
+      position: relative;
+      height: 140px;
+    }
+
+    button,
+    a.calendar-button {
+      display: inline-block;
+      padding: 15px 35px;
+      font-size: 20px;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: 0.2s ease;
+      margin: 10px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.15);
+      text-decoration: none;
+      font-family: Arial, sans-serif;
+    }
+
+    button:hover,
+    a.calendar-button:hover {
+      transform: scale(1.08);
+    }
+
+    #yes,
+    #okay,
+    #submitDate,
+    #messengerButton,
+    #copyButton,
+    .calendar-button {
+      background: white;
+      color: #ff4f93;
+    }
+
+    #no {
+      background: #ff4f93;
+      color: white;
+      position: absolute;
+    }
+
+    .form-box {
+      background: rgba(255, 255, 255, 0.25);
+      padding: 25px;
+      border-radius: 25px;
+      backdrop-filter: blur(8px);
+      display: inline-block;
+    }
+
+    label {
+      display: block;
+      color: white;
+      font-size: 20px;
+      margin: 15px 0 8px;
+      text-shadow: 1px 1px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    input,
+    select {
+      padding: 12px 16px;
+      font-size: 18px;
+      border-radius: 15px;
+      border: none;
+      outline: none;
+      width: 280px;
+      max-width: 100%;
+      text-align: center;
+      background: white;
+      color: #333;
+    }
+
+    .result {
+      margin-top: 25px;
+      color: white;
+      font-size: 24px;
+      font-weight: bold;
+      text-shadow: 1px 1px 5px rgba(0, 0, 0, 0.25);
+      white-space: pre-line;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 600px) {
+      h1 {
+        font-size: 32px;
+      }
+
+      button,
+      a.calendar-button {
+        font-size: 18px;
+        padding: 13px 28px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page active" id="page1">
+    <h1>CHEJ, Will you go on date with me?</h1>
+
+    <div class="buttons">
+      <button id="yes">yes</button>
+      <button id="no">no</button>
+    </div>
+  </div>
+
+  <div class="page" id="page2">
+    <h1>
+      wait, you actually said yes????? :OOOO<br />
+      I was so ready for you to say no
+    </h1>
+
+    <button id="okay">okay okay</button>
+  </div>
+
+  <div class="page" id="page3">
+    <h1>soooo when are you free???</h1>
+
+    <div class="form-box">
+      <label for="date">choose a date</label>
+      <input type="date" id="date" />
+
+      <label for="time">choose a time</label>
+      <input type="time" id="time" />
+
+      <label for="place">choose a place</label>
+      <select id="place">
+        <option value="">select place</option>
+        <option value="Płociczno, woj. warmińsko-mazurskie">
+          Płociczno, woj. warmińsko-mazurskie
+        </option>
+        <option value="Płociczno, woj. podlaskie">
+          Płociczno, woj. podlaskie
+        </option>
+      </select>
+
+      <br />
+      <button id="submitDate">submit</button>
+
+      <div class="result" id="result"></div>
+
+      <div id="calendarLinks" class="hidden">
+        <a id="googleCalendarLink" class="calendar-button" target="_blank">
+          add to Google Calendar
+        </a>
+
+        <button id="messengerButton">
+          send on Messenger
+        </button>
+
+        <button id="copyButton">
+          copy message
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const page1 = document.getElementById("page1");
+    const page2 = document.getElementById("page2");
+    const page3 = document.getElementById("page3");
+
+    const yesButton = document.getElementById("yes");
+    const noButton = document.getElementById("no");
+    const okayButton = document.getElementById("okay");
+    const submitDate = document.getElementById("submitDate");
+
+    const dateInput = document.getElementById("date");
+    const timeInput = document.getElementById("time");
+    const placeInput = document.getElementById("place");
+
+    const result = document.getElementById("result");
+    const calendarLinks = document.getElementById("calendarLinks");
+    const googleCalendarLink = document.getElementById("googleCalendarLink");
+    const messengerButton = document.getElementById("messengerButton");
+    const copyButton = document.getElementById("copyButton");
+
+    let finalMessage = "";
+
+    function getLocalTodayFormatted() {
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = String(today.getMonth() + 1).padStart(2, "0");
+      const day = String(today.getDate()).padStart(2, "0");
+
+      return `${year}-${month}-${day}`;
+    }
+
+    const todayFormatted = getLocalTodayFormatted();
+    dateInput.min = todayFormatted;
+
+    function showPage(pageToShow) {
+      page1.classList.remove("active");
+      page2.classList.remove("active");
+      page3.classList.remove("active");
+
+      pageToShow.classList.add("active");
+    }
+
+    yesButton.addEventListener("click", () => {
+      showPage(page2);
+    });
+
+    okayButton.addEventListener("click", () => {
+      showPage(page3);
+    });
+
+    noButton.addEventListener("mouseenter", () => {
+      const maxX = window.innerWidth - noButton.offsetWidth;
+      const maxY = window.innerHeight - noButton.offsetHeight;
+
+      const randomX = Math.floor(Math.random() * maxX);
+      const randomY = Math.floor(Math.random() * maxY);
+
+      noButton.style.position = "fixed";
+      noButton.style.left = randomX + "px";
+      noButton.style.top = randomY + "px";
+    });
+
+    function formatDateForGoogleCalendar(date, time) {
+      const start = new Date(`${date}T${time}`);
+      const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+
+      function toGoogleFormat(dateObj) {
+        return dateObj
+          .toISOString()
+          .replace(/[-:]/g, "")
+          .split(".")[0] + "Z";
+      }
+
+      return {
+        start: toGoogleFormat(start),
+        end: toGoogleFormat(end)
+      };
+    }
+
+    function formatPrettyDate(date, time) {
+      const dateObject = new Date(`${date}T${time}`);
+
+      return dateObject.toLocaleString("en-GB", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    submitDate.addEventListener("click", () => {
+      const selectedDate = dateInput.value;
+      const selectedTime = timeInput.value;
+      const selectedPlace = placeInput.value;
+
+      calendarLinks.classList.add("hidden");
+      copyButton.textContent = "copy message";
+
+      if (!selectedDate || !selectedTime || !selectedPlace) {
+        result.textContent = "pick date, time and place first 😭";
+        return;
+      }
+
+      const currentTodayFormatted = getLocalTodayFormatted();
+
+      if (selectedDate < currentTodayFormatted) {
+        result.textContent = "pick a future date pls 😭";
+        return;
+      }
+
+      const selectedDateTime = new Date(`${selectedDate}T${selectedTime}`);
+      const now = new Date();
+
+      if (selectedDateTime <= now) {
+        result.textContent = "pick a future time pls 😭";
+        return;
+      }
+
+      const calendarDate = formatDateForGoogleCalendar(selectedDate, selectedTime);
+
+      const title = encodeURIComponent("Date 💖");
+      const details = encodeURIComponent("A very important date.");
+      const location = encodeURIComponent(selectedPlace);
+
+      const googleUrl =
+        `https://calendar.google.com/calendar/render?action=TEMPLATE` +
+        `&text=${title}` +
+        `&dates=${calendarDate.start}/${calendarDate.end}` +
+        `&details=${details}` +
+        `&location=${location}`;
+
+      googleCalendarLink.href = googleUrl;
+
+      const prettyDate = formatPrettyDate(selectedDate, selectedTime);
+
+      result.textContent = `perfect, date booked for:
+${prettyDate}
+${selectedPlace} 💖`;
+
+      finalMessage = `I said yes 💖
+
+Date: ${prettyDate}
+Place: ${selectedPlace}
+
+See u later alligator 🐊
+
+Add it to your calendar here:
+${googleUrl}`;
+
+      calendarLinks.classList.remove("hidden");
+    });
+
+    messengerButton.addEventListener("click", async () => {
+      if (!finalMessage) return;
+
+      try {
+        await navigator.clipboard.writeText(finalMessage);
+        alert("Message copied 💖 Paste it in Messenger and send it.");
+      } catch (error) {
+        alert("Copying did not work. Use the copy message button instead.");
+      }
+
+      window.open("https://www.messenger.com/", "_blank");
+    });
+
+    copyButton.addEventListener("click", async () => {
+      if (!finalMessage) return;
+
+      try {
+        await navigator.clipboard.writeText(finalMessage);
+        copyButton.textContent = "copied 💖";
+      } catch (error) {
+        alert("Copying did not work. Select and copy the message manually.");
+      }
+    });
+  </script>
+</body>
+</html>
