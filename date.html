@@ -16,9 +16,11 @@
       background: linear-gradient(135deg, #ffc1dc, #ff8fc7);
       display: flex;
       justify-content: center;
-      align-items: center;
+      align-items: flex-start;
       font-family: Arial, sans-serif;
-      overflow: hidden;
+      overflow-x: hidden;
+      overflow-y: auto;
+      padding: 40px 15px;
     }
 
     .page {
@@ -27,6 +29,7 @@
       padding: 30px;
       max-width: 760px;
       width: 100%;
+      min-height: calc(100vh - 80px);
     }
 
     .page.active {
@@ -69,7 +72,7 @@
     #yes,
     #okay,
     #submitDate,
-    #messengerButton,
+    #shareButton,
     #copyButton,
     .calendar-button {
       background: white;
@@ -88,6 +91,7 @@
       border-radius: 25px;
       backdrop-filter: blur(8px);
       display: inline-block;
+      max-width: 100%;
     }
 
     label {
@@ -115,25 +119,43 @@
     .result {
       margin-top: 25px;
       color: white;
-      font-size: 24px;
+      font-size: 22px;
       font-weight: bold;
       text-shadow: 1px 1px 5px rgba(0, 0, 0, 0.25);
       white-space: pre-line;
+      word-break: break-word;
     }
 
     .hidden {
       display: none;
     }
 
+    #calendarLinks {
+      margin-top: 20px;
+    }
+
     @media (max-width: 600px) {
+      body {
+        padding: 25px 12px;
+      }
+
+      .page {
+        padding: 20px 10px;
+        min-height: auto;
+      }
+
       h1 {
-        font-size: 32px;
+        font-size: 30px;
       }
 
       button,
       a.calendar-button {
-        font-size: 18px;
-        padding: 13px 28px;
+        font-size: 17px;
+        padding: 13px 24px;
+      }
+
+      .result {
+        font-size: 19px;
       }
     }
   </style>
@@ -141,25 +163,25 @@
 
 <body>
   <div class="page active" id="page1">
-    <h1>CHEJ, Will you go on date with me?</h1>
+    <h1>CHEJ, Umówimy się na randkę?</h1>
 
     <div class="buttons">
-      <button id="yes">yes</button>
-      <button id="no">no</button>
+      <button id="yes">Tak 😏</button>
+      <button id="no">No....</button>
     </div>
   </div>
 
   <div class="page" id="page2">
     <h1>
-      wait, you actually said yes????? :OOOO<br />
-      I was so ready for you to say no
+      wait, you actually said yes????? 😇 😇<br />
+      I was so ready for you to say no 🥶🥶🥶
     </h1>
 
-    <button id="okay">okay okay</button>
+    <button id="okay">okay let's schedule a date 😊</button>
   </div>
 
   <div class="page" id="page3">
-    <h1>soooo when are you free???</h1>
+    <h1>soooo when are you free??? 😏😏😏</h1>
 
     <div class="form-box">
       <label for="date">choose a date</label>
@@ -189,8 +211,8 @@
           add to Google Calendar
         </a>
 
-        <button id="messengerButton">
-          send on Messenger
+        <button id="shareButton">
+          share on Messenger
         </button>
 
         <button id="copyButton">
@@ -217,7 +239,7 @@
     const result = document.getElementById("result");
     const calendarLinks = document.getElementById("calendarLinks");
     const googleCalendarLink = document.getElementById("googleCalendarLink");
-    const messengerButton = document.getElementById("messengerButton");
+    const shareButton = document.getElementById("shareButton");
     const copyButton = document.getElementById("copyButton");
 
     let finalMessage = "";
@@ -231,8 +253,29 @@
       return `${year}-${month}-${day}`;
     }
 
+    function getCurrentTimeFormatted() {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, "0");
+      const minutes = String(now.getMinutes()).padStart(2, "0");
+
+      return `${hours}:${minutes}`;
+    }
+
+    function updateTimeMinimum() {
+      const currentTodayFormatted = getLocalTodayFormatted();
+
+      if (dateInput.value === currentTodayFormatted) {
+        timeInput.min = getCurrentTimeFormatted();
+      } else {
+        timeInput.removeAttribute("min");
+      }
+    }
+
     const todayFormatted = getLocalTodayFormatted();
     dateInput.min = todayFormatted;
+
+    dateInput.addEventListener("change", updateTimeMinimum);
+    timeInput.addEventListener("focus", updateTimeMinimum);
 
     function showPage(pageToShow) {
       page1.classList.remove("active");
@@ -240,6 +283,7 @@
       page3.classList.remove("active");
 
       pageToShow.classList.add("active");
+      window.scrollTo(0, 0);
     }
 
     yesButton.addEventListener("click", () => {
@@ -248,6 +292,7 @@
 
     okayButton.addEventListener("click", () => {
       showPage(page3);
+      updateTimeMinimum();
     });
 
     noButton.addEventListener("mouseenter", () => {
@@ -299,6 +344,7 @@
 
       calendarLinks.classList.add("hidden");
       copyButton.textContent = "copy message";
+      updateTimeMinimum();
 
       if (!selectedDate || !selectedTime || !selectedPlace) {
         result.textContent = "pick date, time and place first 😭";
@@ -339,7 +385,9 @@
 
       result.textContent = `perfect, date booked for:
 ${prettyDate}
-${selectedPlace} 💖`;
+${selectedPlace} 💖
+
+See u later alligator 🐊`;
 
       finalMessage = `I said yes 💖
 
@@ -352,19 +400,32 @@ Add it to your calendar here:
 ${googleUrl}`;
 
       calendarLinks.classList.remove("hidden");
+
+      setTimeout(() => {
+        calendarLinks.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 100);
     });
 
-    messengerButton.addEventListener("click", async () => {
+    shareButton.addEventListener("click", async () => {
       if (!finalMessage) return;
 
-      try {
-        await navigator.clipboard.writeText(finalMessage);
-        alert("Message copied 💖 Paste it in Messenger and send it.");
-      } catch (error) {
-        alert("Copying did not work. Use the copy message button instead.");
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: "Date 💖",
+            text: finalMessage
+          });
+        } catch (error) {
+          console.log("Sharing cancelled or failed.");
+        }
+      } else {
+        try {
+          await navigator.clipboard.writeText(finalMessage);
+          alert("Message copied 💖 Paste it in Messenger and send it.");
+        } catch (error) {
+          alert("Sharing is not supported here. Use copy message instead.");
+        }
       }
-
-      window.open("https://www.messenger.com/", "_blank");
     });
 
     copyButton.addEventListener("click", async () => {
